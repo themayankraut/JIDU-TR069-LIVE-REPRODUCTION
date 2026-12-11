@@ -1,0 +1,70 @@
+# Illustrative patch — reconstructed from disassembly and live log capture.
+# The firmware is closed-source; line numbers approximate the observed behavior
+# of ManagementServer.c:86 (setManagementServer_Username).
+#
+# Root cause: the CWMP-received value of Device.ManagementServer.Username is
+# interpolated into a root-level shell command:
+#
+#   sed -i "s/<acsUser>%s</<acsUser>%s</g" /etc/cpestate-default.xml;sync
+#
+# Fix: (1) strict allowlist at the RPC boundary, (2) no shell at all — the state
+# file is rewritten in-process.
+
+--- a/src/cwmp/management_server.c
++++ b/src/cwmp/management_server.c
+@@
+ #include "rpcUtils.h"
+ #include "cpestate.h"
++
++/* Allowlist for ACS-supplied ConnectionRequest username. */
++static int cwmp_valid_acs_user(const char *s)
++{
++    size_t n;
++    if (!s || (n = strlen(s)) == 0 || n > 64)
++        return 0;
++    for (; *s; s++)
++        if (!isalnum((unsigned char)*s) &&
++            *s != '_' && *s != '.' && *s != '@' && *s != '-')
++            return 0;
++    return 1;
++}
++
++/* Rewrite <acsUser>…</acsUser> in the state file without invoking a shell. */
++static int cpestate_set_acs_user(const char *new_user)
++{
++    char buf[4096];
++    FILE *fp = fopen(CPESTATE_PATH, "r+");
++    size_t n;
++    char *p;
++
++    if (!fp)
++        return -1;
++    n = fread(buf, 1, sizeof(buf) - 1, fp);
++    buf[n] = 0;
++    p = strstr(buf, "<acsUser>");
++    if (!p || !(p = strstr(p + 9, "</acsUser>"))) {
++        fclose(fp);
++        return -1;
++    }
++    /* in-place bounded replace, then truncate+rewrite */
++    ...
++    fclose(fp);
++    sync();
++    return 0;
++}
+
+ int setManagementServer_Username(const char *value)
+ {
+-    char cmd[512];
+-
+-    /* VULNERABLE: protocol data interpolated into a root shell command. */
+-    snprintf(cmd, sizeof(cmd),
+-             "sed -i \"s/<acsUser>%s</<acsUser>%s</g\" %s;sync",
+-             g_current_acs_user, value, CPESTATE_PATH);
+-    return system(cmd);
++    /* Fault the RPC for anything the state file cannot represent safely. */
++    if (!cwmp_valid_acs_user(value))
++        return CWMP_FAULT_INVALID_PARAMETER_VALUE;
++
++    return cpestate_set_acs_user(value);
+ }

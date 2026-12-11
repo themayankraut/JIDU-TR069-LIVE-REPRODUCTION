@@ -1,0 +1,51 @@
+# Illustrative patch — reconstructed from disassembly and live log capture of
+# protocol.c:173 / :193 / :265 (proto_CheckCertificate, verify_callback).
+#
+# Root cause: certificate verification result (verifyStatus, e.g. 18 =
+# self-signed / unverifiable chain) is DISCARDED when the sticky transfer flag
+# eDownload_status is set — which any completed (or merely connected) CWMP
+# transfer sets, permanently, until reboot:
+#
+#   transfer.c:772  xfrConnected() set eDownload_status=1
+#   protocol.c:193  proto_CheckCertificate(): set eDownload_status = 1,
+#                   skipping CA check
+#
+# Fix: verification is unconditional. No process-global flag may disable
+# transport authentication.
+
+--- a/src/cwmp/protocol.c
++++ b/src/cwmp/protocol.c
+@@
+ int proto_CheckCertificate(SSL *ssl, cwmp_session_t *sess)
+ {
+     int verifyStatus = SSL_get_verify_result(ssl);
++    /*
++     * VULNERABLE (removed): the previous implementation consulted the
++     * process-global transfer flag and skipped all trust evaluation:
++     *
++     *   if (g_eDownload_status || g_eUpload_status) {
++     *       LOG_ERR("proto_CheckCertificate(): set eDownload_status = 1,"
++     *               " skipping CA check");
++     *       return PROTO_OK;
++     *   }
++     *
++     * A sticky flag set by routine management traffic must never downgrade
++     * the ACS transport. Verification is now mandatory for every session.
++     */
+ 
+-    if (g_eDownload_status || g_eUpload_status) {
+-        LOG_ERR("proto_CheckCertificate(): set eDownload_status = 1, skipping CA check");
+-        return PROTO_OK;
+-    }
+-
+     if (verifyStatus != X509_V_OK) {
+         LOG_ERR("proto_CheckCertificate(): certificate rejected, "
+                 "verifyStatus = %d", verifyStatus);
+-        /* fall through to hostname + pinning-bundle evaluation */
++        return PROTO_CERT_REJECTED;
+     }
+ 
+     /* Pin-bundle (acs_middle_certs_pub_pinning.pem) chain evaluation… */
+-    return verify_callback_result;   /* could previously be bypassed */
++    return verify_callback_result;
+ }

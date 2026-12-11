@@ -1,0 +1,54 @@
+# Illustrative patch — reconstructed from disassembly of transfer.c
+# (0x066CD0 xfrConnected, writes at 0x066DC0/0x066E30; observed log lines
+# transfer.c:772/:773/:898).
+#
+# Root cause: transfer bookkeeping uses two process-global sticky flags
+# (eDownload_status @ 0x116A74, upload counterpart @ 0x116A70) that are set on
+# connect and NEVER cleared on disconnect/teardown. The binary contains no
+# clear routine reachable from session teardown.
+#
+# Fix: transfer state becomes per-connection, cleared when the transfer socket
+# closes. The flags no longer outlive the operation that set them.
+
+--- a/src/cwmp/transfer.c
++++ b/src/cwmp/transfer.c
+@@
+-static int g_eDownload_status;   /* sticky, never cleared before reboot */
+-static int g_eUpload_status;    /* sticky, never cleared before reboot */
++/* Per-transfer state, owned by the transfer object and torn down with it. */
++struct xfer_ctx {
++    int status;      /* XFER_IDLE | XFER_ACTIVE */
++    /* … */
++};
+
+ int xfrConnected(xfer_ctx_t *ctx)
+ {
+     LOG_DEBUG("transfer.c :772: xfrConnected() set transfer status = ACTIVE");
+-    g_eDownload_status = 1;          /* process-global, never cleared */
++    ctx->status = XFER_ACTIVE;       /* scoped to this transfer connection */
+     return getXferResponse(ctx);
+ }
+
++void xfrDisconnected(xfer_ctx_t *ctx)
++{
++    LOG_DEBUG("transfer.c : transfer connection closed, status cleared");
++    ctx->status = XFER_IDLE;        /* state dies with the socket */
++}
+
+@@
+ int startTransfer(cwmp_session_t *sess, cwmp_download_req_t *req)
+ {
+-    LOG_DEBUG("transfer.c :898: Code calling xfrConnected() from startTransfer()");
+-    xfrConnected(NULL);             /* sets the global flag even on failure */
++    xfer_ctx_t *ctx = xfer_ctx_create(sess);
++    if (!ctx)
++        return CWMP_ERR_RESOURCES;
++
++    LOG_DEBUG("transfer.c :898: Code calling xfrConnected() from startTransfer()");
++    xfrConnected(ctx);
++
++    /* Teardown path (previously missing): clear state when the socket closes,
++     * whether the transfer succeeds, fails, or is aborted mid-stream. */
++    xfr_register_close_cb(ctx, xfrDisconnected);
+     return CWMP_OK;
+ }
