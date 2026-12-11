@@ -79,7 +79,7 @@ rm -f /tmp/jioCwmpcLog
 ```
 
 The bootstrap Inform lands on the fake ACS within minutes. The ACS
-answers POST-by-POST (`evidence/01`): `InformResponse` →
+answers POST-by-POST (`evidence/6j01/01` and `evidence/6j11/01`): `InformResponse` →
 `SetParameterValues(Username=$(sh /tmp/pwn.sh))` → `Download` → `204`.
 The Username substitution executes as root (password + marker) and the
 Download arms the kill-switch in-session.

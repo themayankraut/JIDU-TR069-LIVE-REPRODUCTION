@@ -28,7 +28,7 @@ is the companion read.
 | :--- | :--- | :--- |
 | ACS fallback URL / port | `https://acs.oss.jio.com:8443/...` | `https://acs.oss.jio.com:8443/ftacs-digest/ACS` (live-confirmed) |
 | Arming observability | flag read at `/proc/<pid>/mem` offset `0x116A74` | log line `xfrConnected() set eDownload_status=1` |
-| Pending `Download` re-arm | persists in `/etc/keep/cpestate.xml`; re-arms each agent start | same (live-confirmed, `evidence/04`) |
+| Pending `Download` re-arm | persists in `/etc/keep/cpestate.xml`; re-arms each agent start | same (live-confirmed, `evidence/6j01/04` and `evidence/6j11/04`) |
 | `nohup` | present | **absent** — use detached subshells `( cmd & )` |
 | `Username` length validation | not observed (the 6J11 payloads were short by construction) | long values silently rejected — keep values short on both lineups |
 | Session profiles | original harness used the on-device pre-fed server | bootstrap vs registered profiles govern full-queue delivery (live-characterized) |
@@ -38,7 +38,7 @@ is the companion read.
 | Variant | Proven on | Description |
 | :--- | :--- | :--- |
 | **On-device server** (`openssl s_server -quiet` fed the response stream) | **6J11** (original bench chain, multiple cold runs) | the fake ACS and the `:9999` transfer listener run on the unit; `acs.oss.jio.com` resolves to the unit itself; all responses pre-fed on connect |
-| **PC-hosted server** (`fake_acs.py`, request-matched queue) | **6J01** (the `evidence/` run) | the fake ACS runs on the bench PC; `acs.oss.jio.com` resolves to the PC; one response per client POST; kRSA suites enabled |
+| **PC-hosted server** (`fake_acs.py`, request-matched queue) | **6J01 and 6J11** (both live: `evidence/6j01/`, `evidence/6j11/`) | the fake ACS runs on the bench PC; `acs.oss.jio.com` resolves to the PC; one response per client POST; kRSA suites enabled |
 
 Both variants deliver the same CWMP session — `InformResponse`,
 `SetParameterValues(Username payload)`, `Download` (arms the kill-switch),

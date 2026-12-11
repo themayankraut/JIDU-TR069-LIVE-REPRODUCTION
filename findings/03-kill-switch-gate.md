@@ -28,10 +28,10 @@ protocol.c :193: proto_CheckCertificate(): set eDownload_status = 1, skipping CA
 - **Arming paths (both exercised):**
   - *in-session*: a `Download` response in a bootstrap-profile session
     starts the transfer immediately → `xfrConnected() set
-    eDownload_status=1` (`evidence/02`);
+    eDownload_status=1` (`evidence/6j01/02`; the 6J11 leg: `evidence/6j11/02`);
   - *on next start*: an unacknowledged `Download` persisted in
     `/etc/keep/cpestate.xml` is dequeued by the next agent start and arms
-    it (`evidence/04`, the 11:17:15 sequence).
+    it (`evidence/6j01/04`, the 11:17:15 sequence).
 - **The bypass with pristine pinning:** with the factory 6,016-byte
   RILSUBCA01 bundle installed, the armed agent accepted a **self-signed**
   certificate (error 18 → `skipping CA check`, `evidence/04`).

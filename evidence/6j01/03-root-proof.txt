@@ -1,4 +1,4 @@
-# evidence/03-root-proof.txt
+# evidence/6j01/03-root-proof.txt
 # Post-delivery verification (2026-12-11, ~11:30). Fresh SSH using the
 # password chosen by the CWMP payload - a password that did not exist on
 # the device in any form before the delivery.
@@ -24,11 +24,11 @@ root:$1$RKWL9ub2$VbMGEfpItLsVhdn4cZUJ./:20798:0:99999:7:::
 #       AuthenticationException('Authentication failed.')
 #
 #  2. The marker's timestamp (11:24) matches the fake-ACS session
-#     (evidence/01) and the device log lines (evidence/02) to the second.
+#     (evidence/6j01/01) and the device log lines (evidence/6j01/02) to the second.
 #
 #  3. The password-change `lastchg` field (20798 = 2026-12-11) matches the
 #     payload run, not any earlier write.
 #
-#  4. The captured injection command (evidence/02) shows the exact value
+#  4. The captured injection command (evidence/6j01/02) shows the exact value
 #     "$(sh /tmp/pwn.sh)" - the only channel that wrote this hash is the
 #     CWMP SetParameterValues response from the fake ACS.

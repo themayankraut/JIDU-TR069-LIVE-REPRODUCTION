@@ -1,0 +1,27 @@
+# evidence/6j11/05-session-failures.txt
+# The one failure mode hit during the 6J11 live run - kept because it is
+# a reproducibility trap, not a scripting accident.
+
+## 1. Pin bundle / served-leaf generation mismatch - UNKNOWN_CA
+#    The PC ACS regenerated a fresh lab CA+leaf for its listener while the
+#    device pin bundle still held the previous generation. The subjects
+#    matched (CN=acs.oss.jio.com, issuer=Fake Jio ACS CA) but the public
+#    keys did not. Every handshake failed with the agent rejecting the
+#    chain:
+[21:26:33] session error: SSLError(1, '[SSL: TLSV1_ALERT_UNKNOWN_CA] tlsv1 alert unknown ca (_ssl.c:1010)')
+[21:26:39] session error: SSLError(1, '[SSL: TLSV1_ALERT_UNKNOWN_CA] tlsv1 alert unknown ca (_ssl.c:1010)')
+
+#    The failure is silent on the device side: the agent logs no error and
+#    just retries. Fix: the pin bundle installed on the device and the
+#    certificate the ACS serves must be the SAME key pair. In the run that
+#    succeeded, the leaf was written to bench_acs_arm_cert.pem and the
+#    identical PEMs were uploaded and re-installed as the pin bundle
+#    before the agent restart (see reproduction/fake_acs.py arm mode and
+#    reproduction/README.md staging step 1).
+
+# Everything else behaved exactly as characterized on the 6J01:
+# request-matched responses, kRSA suites, bootstrap-profile full-queue
+# delivery, in-session/pending Download arming, short Username values.
+# The 6J11-specific observability bonus: the flag byte at 0x116A74 is
+# directly readable as root, so the arm can be verified without relying
+# on the log line.

@@ -1,4 +1,4 @@
-# evidence/05-session-failures.txt
+# evidence/6j01/05-session-failures.txt
 # The debugging trail - each failure mode below was hit live and forced out
 # one of the seven session requirements (see findings/). Kept verbatim
 # because each line cost a full reproduction cycle and they are the most
@@ -38,7 +38,7 @@ ERR SSLError(1, '[SSL: NO_SHARED_CIPHER] no shared cipher (_ssl.c:1010)')
 [11:12:23] client closed early   <- the agent aborts the session, applies NOTHING
 #    This repeated on every retry (~12 s cycle) with zero error log lines.
 #    A 16-character value ("$(sh /tmp/pwn.sh)") is accepted and executed
-#    (evidence/01/02). No error is ever printed for the rejection - the only
+#    (evidence/6j01/01/02). No error is ever printed for the rejection - the only
 #    observable is the early session close.
 
 ## 5. Registered session profile - ONE-METHOD LIMIT
@@ -54,6 +54,6 @@ ERR SSLError(1, '[SSL: NO_SHARED_CIPHER] no shared cipher (_ssl.c:1010)')
 ## 6. Pending Download not dequeued mid-session
 #    A Download response received during a session is persisted but NOT
 #    started in that session (registered profile). It is dequeued and
-#    started at the NEXT agent start (evidence/04, 11:17:15 lines), or
+#    started at the NEXT agent start (evidence/6j01/04, 11:17:15 lines), or
 #    processed in-session when delivered in the bootstrap profile
-#    (evidence/01/02, 11:24:49 lines).
+#    (evidence/6j01/01/02, 11:24:49 lines).

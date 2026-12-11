@@ -4,3 +4,6 @@ bench_acs_cert.pem
 bench_acs_key.pem
 *.log
 reproduction/deliver_chain.py
+bench_acs_arm_cert.pem
+bench_acs_arm_key.pem
+bench_acs_arm_ca.pem

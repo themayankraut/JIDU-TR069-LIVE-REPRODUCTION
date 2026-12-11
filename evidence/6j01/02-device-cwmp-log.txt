@@ -1,4 +1,4 @@
-# evidence/02-device-cwmp-log.txt
+# evidence/6j01/02-device-cwmp-log.txt
 # Verbatim device-side log (/tmp/jioCwmpcLog) from the same session, 2026-12-11.
 # The injection command (production code) and the kill-switch arm.
 

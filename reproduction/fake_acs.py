@@ -16,7 +16,7 @@ Two modes:
            [InformResponse, SPV(payload), SPV, 204]
            -> for the pristine-pinning leg; the agent must be ARMED
               (eDownload_status set by a prior transfer) or the
-              handshake is rejected. Live proof: evidence/04.
+              handshake is rejected. Live proof: evidence/6j01/04 and evidence/6j11/04.
 
 Implements the seven session requirements from findings/:
 strict request/response matching, socket held open until the client
@@ -26,6 +26,7 @@ Self-contained: no dependency on any other repository file.
 """
 import argparse
 import datetime as dt
+import os
 import socket
 import ssl
 import sys
@@ -243,7 +244,15 @@ def main():
         if not args.download_url:
             ap.error("arm mode needs --download-url (e.g. "
                      "http://192.168.31.1:9999/f.img)")
-        pem, key = gen_selfsigned()          # replace with the lab-CA leaf
+        if os.path.exists("bench_acs_arm_cert.pem") and os.path.exists("bench_acs_arm_key.pem"):
+            pem = open("bench_acs_arm_cert.pem", "rb").read()
+            key = open("bench_acs_arm_key.pem", "rb").read()
+            log("arm mode: serving the lab-CA leaf from bench_acs_arm_cert.pem")
+        else:
+            pem, key = gen_selfsigned()
+            log("arm mode: NO lab-CA leaf files found - serving SELF-SIGNED "
+                "(the device pin bundle must already trust it or the agent "
+                "must be armed)")
         queue = [resp_inform(),
                  resp_spv(args.spv_value, "k2"),
                  resp_download(args.download_url),

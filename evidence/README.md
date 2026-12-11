@@ -1,25 +1,18 @@
-# evidence — index and scope
+# evidence — index
 
-These are the **verbatim captures of the 2026-12-11 live run** on the
-**JIDU6101 (6J01, MediaTek)** proof unit, using the PC-hosted fake ACS.
-The unit's serial is redacted (`[UNIT-SERIAL-REDACTED]`) in the log
-excerpts; nothing else in those lines is altered.
+Verbatim captures from the two live runs, in parallel structure. Unit
+serials and MACs are redacted (`[UNIT-SERIAL-REDACTED]` where a log line
+contained one); nothing else in the quoted lines is altered.
 
-| File | What it captures |
-| :--- | :--- |
-| `01-acs-session-log.txt` | the fake-ACS transcript: four client POSTs answered in order |
-| `02-device-cwmp-log.txt` | the injection command (`ManagementServer.c:86`) + the kill-switch arm |
-| `03-root-proof.txt` | post-delivery verification: `id`, marker, shadow hash, attribution checks |
-| `04-tls-acceptance.txt` | the armed leg: self-signed certificate accepted with pristine factory pinning |
-| `05-session-failures.txt` | the full debugging trail that forced out each delivery requirement |
+| File | 6J01 run (MediaTek) | 6J11 run (Qualcomm) |
+| :--- | :--- | :--- |
+| `01-acs-session-log.txt` | the fake-ACS transcript: four client POSTs answered in order | same, plus the exploit-mode (self-signed) transcript |
+| `02-device-cwmp-log.txt` | the injection command + the kill-switch arm | same, one contiguous block: pending-Download dequeuue, arm, self-signed acceptance, both injection commands |
+| `03-root-proof.txt` | `id`, marker, shadow hash, attribution checks | same; the shadow slot went from blank (pre-delivery) to the payload hash |
+| `04-tls-acceptance.txt` | armed leg: self-signed certificate accepted with pristine factory pinning | same, plus the directly-readable flag byte at `0x116A74` |
+| `05-session-failures.txt` | every delivery failure mode hit during the run | the pin-generation mismatch trap (`TLSV1_ALERT_UNKNOWN_CA`) |
 
-**6J11 (Qualcomm) evidence.** The 6J11 runs predate this session's
-transcript-based workflow; their decisive verbatim lines — the arming
-sequence, the marker attribution, and the `skipping CA check` acceptance —
-are quoted in place inside the analysis documents:
-[`../analysis/03-transfer-kill-switch-analysis.md`](../analysis/03-transfer-kill-switch-analysis.md),
-[`../analysis/04-bench-arming-reproduction.md`](../analysis/04-bench-arming-reproduction.md),
-and
-[`../analysis/07-live-proof-6J01.md`](../analysis/07-live-proof-6J01.md)
-(paragraph "the 6101 reproduces..."). The per-model matrix is
-[`../analysis/06-model-compatibility.md`](../analysis/06-model-compatibility.md).
+Both runs used the PC-hosted fake ACS (`reproduction/fake_acs.py`) with
+the lab pin bundle staged over an authorized bench channel. The 6J11's
+earlier cold runs (the on-device `s_server` variant) are documented in
+[`../analysis/04-bench-arming-reproduction.md`](../analysis/04-bench-arming-reproduction.md).

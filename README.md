@@ -1,6 +1,6 @@
 # JIDU6101 & JIDU6J11 — TR-069 Root Execution: Live Reproduction Repository
 
-[![Live proof](https://img.shields.io/badge/Status-Live%20proof%20on%20hardware-brightgreen.svg)](evidence/03-root-proof.txt)
+[![Live proof](https://img.shields.io/badge/Status-Live%20proof%20on%20hardware-brightgreen.svg)](evidence/6j01/03-root-proof.txt)
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-crimson.svg)](LICENSE.md)
 [![Target](https://img.shields.io/badge/Target-Jio%20IDU%206J01%20%26%206J11%20%28R3.2.6%29-blue.svg)](docs/MODEL-NOTES.md)
 
@@ -11,8 +11,8 @@ come from the 6J01 run, and the 6J11's earlier cold runs are documented in
 
 | Lineup | Firmware | Validation |
 | :--- | :--- | :--- |
-| JIDU6101 ("6J01", MediaTek MT7986a) | `ARCNJIO_JIDU6101_R3.2.6` | Full chain, live, PC-hosted fake ACS; the `evidence/` captures are from this build |
-| JIDU6J11 ("6J11", Qualcomm IPQ9574) | `JIO_JIDU6J11_R3.2.6` | Full chain, multiple cold runs; original bench reproduction in `analysis/04` and `analysis/06` |
+| JIDU6101 ("6J01", MediaTek MT7986a) | `ARCNJIO_JIDU6101_R3.2.6` | Full chain, live, PC-hosted fake ACS; captures in `evidence/6j01/` |
+| JIDU6J11 ("6J11", Qualcomm IPQ9574) | `JIO_JIDU6J11_R3.2.6` | Full chain, live, PC-hosted fake ACS (2026-12-11, factory state); captures in `evidence/6j11/`; earlier cold runs in `analysis/04` and `analysis/06` |
 
 Both lineups run the same `cwmpc` agent with the same two production
 weaknesses. The session requirements in `findings/` come from the 6J01
@@ -73,28 +73,35 @@ source-level analysis ([analysis/](analysis/)), vendor-ready patches
 │   ├── 02-mandatory-certificate-verification.patch  # remove the verification-skip gate
 │   ├── 03-scope-and-clear-transfer-flags.patch  # scope transfer flags; clear on disconnect
 │   └── README.md
-├── evidence/                     # verbatim captures from the live run (2026-12-11)
-│   ├── 01-acs-session-log.txt    # the fake-ACS transcript (PC side)
-│   ├── 02-device-cwmp-log.txt    # the injection command + kill-switch arm (device side)
-│   ├── 03-root-proof.txt         # id / marker / shadow after the delivery
-│   ├── 04-tls-acceptance.txt     # verifyStatus=18 → "skipping CA check" (armed leg)
-│   ├── 05-session-failures.txt   # every delivery failure mode hit during the run
-│   └── README.md                 # which captures belong to which run
+├── evidence/                     # verbatim captures, parallel per lineup
+│   ├── 6j01/                      # the MediaTek run (2026-12-11)
+│   │   ├── 01-acs-session-log.txt    # the fake-ACS transcript (PC side)
+│   │   ├── 02-device-cwmp-log.txt    # the injection command + kill-switch arm
+│   │   ├── 03-root-proof.txt         # id / marker / shadow after the delivery
+│   │   ├── 04-tls-acceptance.txt     # self-signed accepted, pristine pinning
+│   │   └── 05-session-failures.txt   # every delivery failure mode hit
+│   ├── 6j11/                      # the Qualcomm run (2026-12-11)
+│   │   ├── 01-acs-session-log.txt    # transcripts, arm + exploit modes
+│   │   ├── 02-device-cwmp-log.txt    # arm + self-signed + both injections, one block
+│   │   ├── 03-root-proof.txt         # shadow: blank -> payload hash
+│   │   ├── 04-tls-acceptance.txt     # armed leg + the 0x116A74 flag byte
+│   │   └── 05-session-failures.txt   # the pin-generation mismatch trap
+│   └── README.md                 # the two-run index
 ├── reproduction/
 │   ├── fake_acs.py               # the two-mode bench ACS
-│   ├── listen9999.lua             # transfer listener for the arm leg
+│   ├── listen9999.lua            # transfer listener for the arm leg
 │   ├── staged_payload.sh          # payload script invoked by the Username value
 │   ├── mock_cwmp_kill_switch.py   # offline simulation of the sink and the gate
 │   └── README.md                  # bench procedure; the one-command orchestrator
-│                                   used for the live run is not published
-├── findings/                     # the seven session requirements
+│                                   used for the live runs is not published
+├── findings/                      # the seven session requirements
 │   ├── 01-username-length-validation.md
 │   ├── 02-session-semantics.md
 │   ├── 03-kill-switch-gate.md
 │   └── 04-bench-pitfalls.md
 └── docs/
     ├── CHAIN.md                  # the chain, step by step, with preconditions
-    └── MODEL-NOTES.md            # 6J01-specific behavior (self-reset, retail lock, ports)
+    └── MODEL-NOTES.md            # both lineups: access surfaces, variants, quirks
 ```
 
 ## The chain in one page
@@ -139,7 +146,7 @@ Both weaknesses are in production code, not in any staging artifact:
 - `transfer.c:772` / `protocol.c`: any file transfer sets a sticky flag
   that makes `proto_CheckCertificate()` skip all certificate verification.
   A self-signed ACS certificate is then accepted with the factory pinning
-  untouched (`evidence/04-tls-acceptance.txt`).
+  untouched (`evidence/6j01/04-tls-acceptance.txt`).
 - Neither weakness depends on the WebUI, on any password, or on a specific
   firmware build quirk. The advisory documents the same sink on the
   Qualcomm JIDU6J11.

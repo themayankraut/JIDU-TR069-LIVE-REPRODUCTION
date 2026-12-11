@@ -19,7 +19,7 @@ agent:
 - the parameter is never written, nothing is executed.
 
 A short value (16 characters, `$(sh /tmp/pwn.sh)`) is accepted and the
-command substitution executes as root (`evidence/02`).
+command substitution executes as root (`evidence/6j01/02`).
 
 ## Implication for delivery (and for the advisory's threat model)
 
